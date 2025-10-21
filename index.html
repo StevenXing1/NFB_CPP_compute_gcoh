@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>File-controlled Video Player</title>
+<style>
+  body{font-family:Arial,Helvetica,sans-serif;margin:40px}
+  video{max-width:100%;border:1px solid #ccc}
+  #overlay{
+      position:fixed;inset:0;display:flex;flex-direction:column;
+      align-items:center;justify-content:center;background:#0007;
+      color:#fff;font-size:1.4rem;user-select:none;cursor:pointer}
+</style>
+</head>
+<body>
+
+<h1>Video follows <code>control.txt</code></h1>
+<video id="vid" src="myvideo.mp4" muted preload="auto" controls></video>
+<div id="log"></div>
+
+<!-- simple full-screen click catcher -->
+<div id="overlay">Click anywhere to begin</div>
+
+<script>
+(async () => {
+    const vid  = document.getElementById('vid');
+    const log  = document.getElementById('log');
+    const ovl  = document.getElementById('overlay');
+
+    /* 1) Wait until browser has buffered enough to start playing */
+    await new Promise(res => (vid.readyState >= 2) ? res() :
+        vid.addEventListener('canplay', res, {once:true}));
+
+    /* 2) Wait for *one* user gesture so autoplay policy is satisfied */
+    await new Promise(res => ovl.addEventListener('click', res, {once:true}));
+    ovl.remove();                       // hide overlay
+
+    /* 3) Begin polling control.txt every second */
+    let last = '';
+    setInterval(async () => {
+        try {
+            const txt = await (await fetch('control.txt?' + Date.now(),
+                               {cache:'no-store'})).text();
+            const ch = txt.trim();
+            if (ch && ch !== last) {
+                if (ch === '1') {
+                    await vid.play().catch(()=>{});   // ignore rare rejections
+                    log.textContent = '▶ play';
+                }
+                if (ch === '0') {
+                    vid.pause();
+                    log.textContent = '▮▮ pause';
+                }
+                last = ch;
+            }
+        } catch (e) {
+            log.textContent = 'Cannot read control.txt yet…';
+        }
+    }, 1000);
+})();
+</script>
+</body>
+</html>

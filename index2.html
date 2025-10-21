@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Scheduled Video Playback</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 30px; }
+        #controls { margin-top: 20px; }
+        input, button { padding: 8px; font-size: 1rem; }
+        video { max-width: 100%; display: block; margin-top: 20px; border: 1px solid #ccc; }
+        #status { margin-top: 10px; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <h1>Scheduled Video Playback</h1>
+    <p>Enter a sequence of <code>0</code>s and <code>1</code>s separated by commas or spaces. Each value controls one second of playback (<strong>1 = play</strong>, <strong>0 = pause</strong>).</p>
+
+    <div id="controls">
+        <input id="scheduleInput" type="text" placeholder="e.g. 1,0,1,1,0" />
+        <button id="startBtn">Start Schedule</button>
+        <button id="stopBtn" disabled>Stop</button>
+    </div>
+
+    <video id="video" src="myvideo.mp4" preload="auto" controls></video>
+
+    <div id="status"></div>
+
+<script>
+(() => {
+    const video = document.getElementById('video');
+    const input = document.getElementById('scheduleInput');
+    const startBtn = document.getElementById('startBtn');
+    const stopBtn = document.getElementById('stopBtn');
+    const statusEl = document.getElementById('status');
+
+    let schedule = [];
+    let idx = 0;
+    let timer = null;
+
+    function reset() {
+        clearInterval(timer);
+        timer = null;
+        idx = 0;
+        startBtn.disabled = false;
+        stopBtn.disabled = true;
+        statusEl.textContent = '';
+        video.pause();
+        video.currentTime = 0;
+    }
+
+    function tick() {
+        if (idx >= schedule.length) {
+            reset();
+            return;
+        }
+        const action = schedule[idx];
+        if (action === 1) {
+            video.play();
+            statusEl.textContent = `Second ${idx}: playing`;
+        } else {
+            video.pause();
+            statusEl.textContent = `Second ${idx}: paused`;
+        }
+        idx += 1;
+    }
+
+    startBtn.addEventListener('click', () => {
+
+        schedule = input.value.trim().split(/[\s,]+/).map(Number).filter(v => v === 0 || v === 1);
+        if (schedule.length === 0) {
+            alert('Please enter at least one 0 or 1.');
+            return;
+        }
+        reset();
+        startBtn.disabled = true;
+        stopBtn.disabled = false;
+        tick(); 
+        timer = setInterval(tick, 1000); 
+    });
+
+    stopBtn.addEventListener('click', reset);
+})();
+</script>
+</body>
+</html>
